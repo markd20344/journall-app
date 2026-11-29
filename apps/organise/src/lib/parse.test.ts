@@ -87,6 +87,7 @@ describe("guessAisle", () => {
     ["Tomatoes", "Fruit & veg"],
     ["Chopped tomatoes", "Cupboard"],
     ["Lentil crisps", "Snacks"],
+    ["Kit Kats", "Snacks"],
     ["Packet of lentils", "Cupboard"],
     ["Summer fruits juice", "Drinks"],
     ["Soy sauce", "Cupboard"],

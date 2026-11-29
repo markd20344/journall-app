@@ -7,6 +7,7 @@ import { fold } from "../lib/text";
 import { listAsText } from "../lib/share";
 import { useVoice, voiceSupported } from "../lib/voice";
 import EditSheet from "./EditSheet";
+import { useSwipeToRemove } from "./useSwipeToRemove";
 
 const ALL = "";
 
@@ -115,6 +116,12 @@ export default function ListPage({ config, allItems, autoListen }: Props) {
     }
   }
 
+  function swipeOff(item: ShoppingItem) {
+    const before = item.status;
+    setStatus(item.id, "off");
+    showToast(`Removed ${item.name}`, { action: { label: "Undo", onClick: () => setStatus(item.id, before) }, durationMs: 5000 });
+  }
+
   function clearDone() {
     const ids = clearGot(config.kind);
     showToast(`Cleared ${ids.length}`, {
@@ -168,7 +175,7 @@ export default function ListPage({ config, allItems, autoListen }: Props) {
             {section && <h2>{section}</h2>}
             <ul>
               {inSection.map((item) => (
-                <ItemRow key={item.id} item={item} config={config} onToggle={() => toggleGot(item.id)} onEdit={() => setEditing(item)} />
+                <ItemRow key={item.id} item={item} config={config} onToggle={() => toggleGot(item.id)} onEdit={() => setEditing(item)} onSwipe={() => swipeOff(item)} />
               ))}
             </ul>
           </section>
@@ -187,7 +194,7 @@ export default function ListPage({ config, allItems, autoListen }: Props) {
           </div>
           <ul>
             {got.map((item) => (
-              <ItemRow key={item.id} item={item} config={config} onToggle={() => toggleGot(item.id)} onEdit={() => setEditing(item)} />
+              <ItemRow key={item.id} item={item} config={config} onToggle={() => toggleGot(item.id)} onEdit={() => setEditing(item)} onSwipe={() => swipeOff(item)} />
             ))}
           </ul>
         </section>
@@ -304,48 +311,65 @@ export default function ListPage({ config, allItems, autoListen }: Props) {
   );
 }
 
-function ItemRow({ item, config, onToggle, onEdit }: { item: ShoppingItem; config: ListConfig; onToggle: () => void; onEdit: () => void }) {
+interface ItemRowProps {
+  item: ShoppingItem;
+  config: ListConfig;
+  onToggle: () => void;
+  onEdit: () => void;
+  onSwipe: () => void;
+}
+
+function ItemRow({ item, config, onToggle, onEdit, onSwipe }: ItemRowProps) {
   const done = item.status === "got";
+  const swipe = useSwipeToRemove(onSwipe);
   const qty = qtyOf(item);
   // On lists with shops the shop shows in its own column, so only the note goes under the name.
   const meta = config.usesShops ? item.note : [item.shop, item.note].filter(Boolean).join(" · ");
   return (
-    <li className={`item ${done ? "done" : ""}`}>
-      <button type="button" className="item-main" role="checkbox" aria-checked={done} aria-label={qty > 1 ? `${item.name}, ${qty}` : item.name} onClick={onToggle}>
-        <span className="tick" aria-hidden="true">
-          {done ? "✓" : ""}
-        </span>
-        <span className="item-text">
-          <span className="item-name">{item.name}</span>
-          {meta && <span className="item-meta">{meta}</span>}
-        </span>
-      </button>
-      {config.usesQty &&
-        (done ? (
-          qty > 1 && <span className="qty-done">×{qty}</span>
-        ) : (
-          <span className="qty" role="group" aria-label={`How many ${item.name}`}>
-            <button type="button" aria-label={`One fewer ${item.name}`} disabled={qty <= 1} onClick={() => setQty(item.id, qty - 1)}>
-              −
-            </button>
-            <output className={qty > 1 ? "more" : ""} aria-live="polite">
-              {qty}
-            </output>
-            <button type="button" aria-label={`One more ${item.name}`} onClick={() => setQty(item.id, qty + 1)}>
-              +
-            </button>
+    <li className="swipe" {...swipe.handlers}>
+      <span className="swipe-behind" aria-hidden="true" style={{ opacity: Math.min(1, -swipe.dx / 60) }}>
+        Remove
+      </span>
+      <div
+        className={`item ${done ? "done" : ""} ${swipe.dragging ? "dragging" : ""}`}
+        style={swipe.dx ? { transform: `translateX(${swipe.dx}px)` } : undefined}
+      >
+        <button type="button" className="item-main" role="checkbox" aria-checked={done} aria-label={qty > 1 ? `${item.name}, ${qty}` : item.name} onClick={onToggle}>
+          <span className="tick" aria-hidden="true">
+            {done ? "✓" : ""}
           </span>
-        ))}
-      {config.usesShops ? (
-        // The shop doubles as the edit button, so the row doesn't need a ⋯ as well.
-        <button type="button" className={`shop-tag ${item.shop ? "" : "none"}`} aria-label={`${item.shop ?? "No shop"}: change shop or edit ${item.name}`} onClick={onEdit}>
-          {item.shop ?? "Shop"}
+          <span className="item-text">
+            <span className="item-name">{item.name}</span>
+            {meta && <span className="item-meta">{meta}</span>}
+          </span>
         </button>
-      ) : (
-        <button type="button" className="edit" aria-label={`Edit ${item.name}`} onClick={onEdit}>
-          ⋯
-        </button>
-      )}
+        {config.usesQty &&
+          (done ? (
+            qty > 1 && <span className="qty-done">×{qty}</span>
+          ) : (
+            <span className="qty" role="group" aria-label={`How many ${item.name}`}>
+              <button type="button" aria-label={`One fewer ${item.name}`} disabled={qty <= 1} onClick={() => setQty(item.id, qty - 1)}>
+                −
+              </button>
+              <output className={qty > 1 ? "more" : ""} aria-live="polite">
+                {qty}
+              </output>
+              <button type="button" aria-label={`One more ${item.name}`} onClick={() => setQty(item.id, qty + 1)}>
+                +
+              </button>
+            </span>
+          ))}
+        {config.usesShops ? (
+          // The shop doubles as the edit button, so the row doesn't need a ⋯ as well.
+          <button type="button" className={`shop-tag ${item.shop ? "" : "none"}`} aria-label={`${item.shop ?? "No shop"}: change shop or edit ${item.name}`} onClick={onEdit}>
+            {item.shop ?? "Shop"}
+          </button>
+        ) : (
+          <button type="button" className="edit" aria-label={`Edit ${item.name}`} onClick={onEdit}>
+            ⋯
+          </button>
+        )}
+      </div>
     </li>
   );
 }

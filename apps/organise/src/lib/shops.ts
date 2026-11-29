@@ -71,8 +71,12 @@ const SHOP_PATTERN = SORTED.map(([spoken]) => escape(spoken)).join("|");
 // A count said after the shop: "tuna aldi times 2", "tuna from aldi x2".
 const COUNT_AFTER = "(\\s+(?:x|×|\\*|times)\\s*[\\w-]+)?";
 
+// Said after a shop name and not part of the item: "Aldi supermarket",
+// "Tesco's", "Sainsbury's local", "Amazon online".
+const SHOP_TAIL = "(?:['’]?s)?(?:\\s+(?:supermarket|superstore|store|stores|shop|express|extra|local|metro|online|website))?";
+
 /** "from aldi" / "at tesco" / "in lidl" at the end of a phrase. Group 2 is any count after it. */
-export const SHOP_SUFFIX = new RegExp(`\\s*\\b(?:from|at|in|on|off)\\s+(?:the\\s+)?(${SHOP_PATTERN})${COUNT_AFTER}\\s*$`, "i");
+export const SHOP_SUFFIX = new RegExp(`\\s*\\b(?:from|at|in|on|off)\\s+(?:the\\s+)?(${SHOP_PATTERN})${SHOP_TAIL}${COUNT_AFTER}\\s*$`, "i");
 
 // Shop names that are also ordinary words ("running boots", "the next one",
 // "little gem") only count after "from" / "at", never on their own.
@@ -82,13 +86,13 @@ const BARE_PATTERN = SORTED.filter(([spoken]) => !NOT_BARE.has(spoken))
   .join("|");
 
 /** "tuna times 2 aldi": a shop name ending the phrase with no "from". Group 2 is any count after it. */
-export const SHOP_BARE_SUFFIX = new RegExp(`\\s+(${BARE_PATTERN})${COUNT_AFTER}\\s*$`, "i");
+export const SHOP_BARE_SUFFIX = new RegExp(`\\s+(${BARE_PATTERN})${SHOP_TAIL}${COUNT_AFTER}\\s*$`, "i");
 /**
  * "from aldi ..." / "aldi: ..." at the start of a phrase. A bare shop name
  * isn't enough ("little gem lettuce" is not from Lidl).
  */
 export const SHOP_PREFIX = new RegExp(
-  `^(?:(?:from|at|in)\\s+(?:the\\s+)?(${SHOP_PATTERN})\\s*[:,-]?\\s+|(${SHOP_PATTERN})\\s*[:-]\\s*)`,
+  `^(?:(?:from|at|in)\\s+(?:the\\s+)?(${SHOP_PATTERN})${SHOP_TAIL}\\s*[:,-]?\\s+|(${SHOP_PATTERN})${SHOP_TAIL}\\s*[:-]\\s*)`,
   "i",
 );
 /** Spoken shop names with "and" in them, which would otherwise be split as two items. */
