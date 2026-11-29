@@ -36,6 +36,17 @@ describe("quantities", () => {
     ]);
   });
 
+  it("ignores 'supermarket', 'store' and 's after a shop name", () => {
+    expect(parseItems("Kit Kats from Aldi supermarket")).toEqual([{ name: "Kit Kats", shop: "Aldi" }]);
+    expect(parseItems("kit kats Aldi supermarket times 2")).toEqual([{ name: "Kit kats", shop: "Aldi", qty: 2 }]);
+    expect(parseItems("bananas from Tesco's")).toEqual([{ name: "Bananas", shop: "Tesco" }]);
+    expect(parseItems("milk from the Co-op store")).toEqual([{ name: "Milk", shop: "Co-op" }]);
+    expect(parseItems("from Aldi supermarket eggs and milk")).toEqual([
+      { name: "Eggs", shop: "Aldi" },
+      { name: "Milk", shop: "Aldi" },
+    ]);
+  });
+
   it("doesn't take shop names that are ordinary words without 'from'", () => {
     expect(LISTS.clothes.parse("running boots")).toEqual([{ name: "Running boots", shop: null }]);
     expect(LISTS.clothes.parse("running boots from Boots")).toEqual([{ name: "Running boots", shop: "Boots" }]);

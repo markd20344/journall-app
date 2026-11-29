@@ -295,12 +295,42 @@ button.danger {
   overflow: hidden;
 }
 
-.item {
-  display: flex;
-  align-items: stretch;
+/* Each row sits on a red "Remove" strip that shows as it's swiped left. */
+.swipe {
+  position: relative;
+  /* Vertical drags scroll the page; sideways ones are the swipe. */
+  touch-action: pan-y;
 }
 
-.item + .item {
+.swipe-behind {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 20px;
+  background: var(--danger);
+  color: #fff;
+  font-weight: 700;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  background: var(--bg-raised);
+  transition: transform 0.16s ease-out;
+}
+
+.item.dragging {
+  transition: none;
+}
+
+.basket .item {
+  background: var(--bg-sunk);
+}
+
+.swipe + .swipe {
   border-top: 1px solid var(--border);
 }
 
